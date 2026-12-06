@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {Alert, Badge, EmptyState, PageHeader, SegmentedControl, Select, ToggleButton, toast} from '@doshi-experiments/design-system/react';
+import {Badge, PageHeader, SegmentedControl, SelectField, Toggle, toast} from '@doshi-experiments/design-system/ui';
+import {EmptyState, Notice} from './ui';
 import {patch, post} from './api';
 import {useAction, useOnChange, useResource} from './hooks';
 import {Pending} from './pending';
@@ -23,7 +24,7 @@ export function dueText(t) {
 /** Shows whether a task's alarm is on and switches it: the system's toggle in its
     error tone, so on is tinted with words (never bare red) and off is quiet. */
 export function AlarmToggle({task:t, onToggle, disabled, loading}) {
-  return <ToggleButton tone="error" size="small" className="tasks-alarm" pressed={t.alarm} onPressedChange={onToggle}
+  return <Toggle tone="error" size="small" className="tasks-alarm" pressed={t.alarm} onPressedChange={onToggle}
     disabled={disabled} loading={loading}
     title={t.alarm ? 'Alarm until done is on: tap to turn it off' : 'Turn on “alarm until done”'}
     aria-label={`Alarm until done for ${t.title}`}>
@@ -33,7 +34,7 @@ export function AlarmToggle({task:t, onToggle, disabled, loading}) {
       {!t.alarm && <path d="M2.5 2.5l11 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>}
     </svg>
     <span>{t.alarm ? 'Alarm on' : 'Alarm off'}</span>
-  </ToggleButton>;
+  </Toggle>;
 }
 
 const viewKey = kind => `tasks-view-${kind}`;
@@ -127,7 +128,7 @@ export function TasksPage({kind, boot, me}) {
       actions={<a className="ds-button" data-variant="primary" data-size="small" href={`#/task/new?from=${kind}`}>New task</a>}/>
     <div className="tasks-toolbar">
       <SegmentedControl size="small" label="View" value={view} onValueChange={chooseView} options={[['board', 'Board'], ['table', 'Table']]}/>
-      <Select label="Show" layout="inline" value={period} onValueChange={choosePeriod} className="tasks-period"
+      <SelectField label="Show" layout="inline" value={period} onValueChange={choosePeriod} className="tasks-period"
         options={PERIODS.map(([p, label]) => [p, `${label} (${inEach[p]})`])}/>
       {(overdue > 0 || alarms > 0) && <span className="tasks-attention" role="status">
         {overdue > 0 && <Badge tone="error">{overdue} overdue</Badge>}
@@ -135,8 +136,8 @@ export function TasksPage({kind, boot, me}) {
       </span>}
       <span className="tasks-muted tasks-toolbar-count">{tasks.length} open</span>
     </div>
-    {action.error && <Alert tone="error">{action.error}</Alert>}
-    {list.error && <Alert tone="error">{list.error}</Alert>}
+    {action.error && <Notice tone="error">{action.error}</Notice>}
+    {list.error && <Notice tone="error">{list.error}</Notice>}
     {list.loading && !list.data && <Pending>Loading tasks…</Pending>}
     {/* the board always shows, so its plus buttons can add the first task */}
     {list.data && view === 'board' && <>

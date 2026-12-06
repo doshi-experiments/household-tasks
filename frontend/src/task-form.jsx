@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, Button, Card, CheckboxField, DataTable, DateField, PageHeader, Select, TextField, toast} from '@doshi-experiments/design-system/react';
+import {Button, Card, DateField, Field, FieldLabel, PageHeader, SelectField, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, toast} from '@doshi-experiments/design-system/ui';
+import {CheckboxField, Notice, TextField} from './ui';
 import {api, del, patch, post} from './api';
 import {useAction, useOnChange} from './hooks';
 import {Pending} from './pending';
@@ -35,7 +36,7 @@ export function TaskForm({id, from = 'one-off', boot, me}) {
   };
   useEffect(() => {if (id) load();}, [id]);
   useOnChange(() => {if (id) load();});
-  if (loadError) return <Alert tone="error" title="Couldn’t open this task">{loadError}</Alert>;
+  if (loadError) return <Notice tone="error" title="Couldn’t open this task">{loadError}</Notice>;
   if (!form) return <Pending>Loading task…</Pending>;
   const set = patchObj => setForm(f => ({...f, ...patchObj}));
   // the chosen category decides the kind of task: homelab ones have a stage and never remind
@@ -84,7 +85,7 @@ export function TaskForm({id, from = 'one-off', boot, me}) {
     <PageHeader eyebrow={<a href={`#/${from}`}>← {TAB_NAME[from] || 'Tasks'}</a>} title={task ? task.title : from === 'recurring' ? 'New recurring task' : from === 'homelab' ? 'New homelab task' : 'New task'}
       description={task && (lab ? <>{task.status === 'open' ? STAGES.find(([s]) => s === (task.stage || 'idea'))[1] : `Status: ${task.status}`} · {task.category}</>
         : <>{task.status === 'open' ? dueText(task) : `Status: ${task.status}`}{task.repeats ? ` · ${task.schedule_text}` : ''}{nagText(task.nag)}</>)}/>
-    {action.error && <Alert tone="error">{action.error}</Alert>}
+    {action.error && <Notice tone="error">{action.error}</Notice>}
     {open && <Card><div className="tasks-row">
       <div className="tasks-inline">
         <DateField label="Done on (optional)" value={doneOn} onValueChange={setDoneOn} placeholder="Now" hint="Leave empty for now."/>
@@ -101,18 +102,18 @@ export function TaskForm({id, from = 'one-off', boot, me}) {
     <Card className="tasks-stack-tight">
       <TextField label="Task" value={form.title} onValueChange={title => set({title})} required/>
       {lab ? <div className="tasks-grid">
-        <Select label="Project" value={form.category} onValueChange={category => set({category})}
+        <SelectField label="Project" value={form.category} onValueChange={category => set({category})}
           options={projects.map(c => [c.name, c.name])} groups={[['Move to household', household.map(c => [c.name, c.name])]]}/>
-        <Select label="Priority" value={String(form.priority)} onValueChange={v => set({priority:Number(v)})} options={PRIORITY_OPTIONS}
+        <SelectField label="Priority" value={String(form.priority)} onValueChange={v => set({priority:Number(v)})} options={PRIORITY_OPTIONS}
           hint="High: something running is broken or at risk. Medium: improves something you use. Low: an idea or something new."/>
-        {task?.status !== 'done' && <Select label="Stage" value={form.stage || 'idea'} onValueChange={stage => set({stage})}
+        {task?.status !== 'done' && <SelectField label="Stage" value={form.stage || 'idea'} onValueChange={stage => set({stage})}
           options={STAGES.filter(([s]) => s !== 'done')}/>}
       </div> : <><div className="tasks-grid">
-        <Select label="Category" value={form.category} onValueChange={category => set({category})}
+        <SelectField label="Category" value={form.category} onValueChange={category => set({category})}
           options={household.map(c => [c.name, c.name])} groups={[['Move to Homelab', projects.map(c => [c.name, c.name])]]}/>
-        <Select label="Priority" value={String(form.priority)} onValueChange={v => set({priority:Number(v)})} options={PRIORITY_OPTIONS}
+        <SelectField label="Priority" value={String(form.priority)} onValueChange={v => set({priority:Number(v)})} options={PRIORITY_OPTIONS}
           hint={form.priority === 1 ? 'High also gets a daily push once it’s overdue.' : 'Shows in the morning and evening summaries.'}/>
-        <Select label="Who" value={form.assignee} onValueChange={assignee => set({assignee})} hint="Assigned tasks notify that person; others notify everyone."
+        <SelectField label="Who" value={form.assignee} onValueChange={assignee => set({assignee})} hint="Assigned tasks notify that person; others notify everyone."
           options={[['', 'Anyone'], ...boot.people.map(p => [p.id, p.name])]}/>
         <DateField label={form.schedule.kind === 'none' ? 'Due date' : 'Next due'} value={form.due || ''} onValueChange={due => set({due})}
           placeholder={form.schedule.kind === 'none' ? 'Someday' : 'Today'}
@@ -123,17 +124,17 @@ export function TaskForm({id, from = 'one-off', boot, me}) {
       <ScheduleBuilder value={form.schedule} onChange={schedule => set({schedule})} anchor={form.due || task?.schedule.anchor_date}/>
       <NagBuilder value={form.nag} onChange={nag => set({nag})} dueTime={form.schedule.due_time} assignee={form.assignee} people={boot.people}/>
       </>}
-      <label className="tasks-textarea"><span className="ds-field-label">Notes</span>
-        <textarea className="ds-text-input" rows={3} value={form.notes} onChange={e => set({notes:e.target.value})}/></label>
+      <Field className="tasks-textarea"><FieldLabel htmlFor="task-notes">Notes</FieldLabel>
+        <Textarea id="task-notes" rows={3} value={form.notes} onChange={e => set({notes:e.target.value})}/></Field>
       <div className="tasks-actions">
         <Button size="small" variant="primary" loading={action.pending === 'save'} disabled={action.busy || !form.title.trim()} onClick={save}>{task ? 'Save changes' : 'Add task'}</Button>
         {task && task.status !== 'archived' && <Button size="small" variant="ghost" loading={action.pending === 'archive'} disabled={action.busy} onClick={archive}>Archive</Button>}
       </div>
     </Card>
-    {task && !!history.length && <section><h2>History</h2><DataTable aria-label="History">
-      <thead><tr><th>When</th><th>What</th><th>Who</th><th>Via</th></tr></thead>
-      <tbody>{history.map(h => <tr key={h.id}><td className="tasks-nowrap">{h.done_at.slice(0, 16).replace('T', ' ')}</td>
-        <td>{h.kind === 'done' ? 'Done' : 'Skipped'}{h.nominal_due ? ` (due ${h.nominal_due})` : ''}</td><td>{h.done_by || '—'}</td><td>{h.source}</td></tr>)}</tbody>
-    </DataTable></section>}
+    {task && !!history.length && <section><h2>History</h2><Table aria-label="History">
+      <TableHeader><TableRow><TableHead>When</TableHead><TableHead>What</TableHead><TableHead>Who</TableHead><TableHead>Via</TableHead></TableRow></TableHeader>
+      <TableBody>{history.map(h => <TableRow key={h.id}><TableCell className="tasks-nowrap">{h.done_at.slice(0, 16).replace('T', ' ')}</TableCell>
+        <TableCell>{h.kind === 'done' ? 'Done' : 'Skipped'}{h.nominal_due ? ` (due ${h.nominal_due})` : ''}</TableCell><TableCell>{h.done_by || '—'}</TableCell><TableCell>{h.source}</TableCell></TableRow>)}</TableBody>
+    </Table></section>}
   </div>;
 }

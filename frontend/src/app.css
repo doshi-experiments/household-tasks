@@ -1,0 +1,9 @@
+/* The app's stylesheet: Tailwind CSS v4 with Felt's theme from the shared release (which brings
+   the /ui components' classes), then tasks.css, the layout and the few app-made pieces (the
+   board, the shopping rows, the celebration). tasks.css stays unlayered, after Tailwind, so its
+   rules still win where it places a shared component, as they did over components.css. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
+@import "@doshi-experiments/design-system/tailwind.css";
+@import "./tasks.css";

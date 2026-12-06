@@ -50,7 +50,7 @@ export function Celebration() {
     return () => clearTimeout(t);
   }, [shown]);
   return <>
-    <p className="ds-visually-hidden" role="status">{shown ? 'Done. Nice work.' : ''}</p>
+    <p className="sr-only" role="status">{shown ? 'Done. Nice work.' : ''}</p>
     {shown && <div key={shown.key} className={`tasks-celebrate tasks-celebrate-${shown.kind}`} aria-hidden="true"
       style={{'--x':`${shown.origin.x}px`, '--y':`${shown.origin.y}px`}}>
       {shown.kind === 'paws' && Array.from({length:8}, (_, i) =>

@@ -1,4 +1,4 @@
-import {toast} from '@doshi-experiments/design-system/react';
+import {toast} from '@doshi-experiments/design-system/ui';
 import {del, patch, post} from './api';
 import {changed} from './hooks';
 

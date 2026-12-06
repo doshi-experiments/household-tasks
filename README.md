@@ -4,7 +4,7 @@ One place for the household's chores, one-off to-dos and shopping lists, plus a 
 
 - **App:** `https://tasks.<your-tailnet>.ts.net` (Tailscale sidecar) and `http://<TASKS_BIND_ADDR>:8040` on the LAN
 - **Runs on:** a Docker host, as the Dockge stack `/opt/stacks/tasks`
-- **Built with:** Python 3.14, FastAPI and SQLite; React 19 and Vite on the shared design system [`@doshi-experiments/design-system`](https://github.com/doshi-experiments/design-system) 0.9.0 (Felt, signal red)
+- **Built with:** Python 3.14, FastAPI and SQLite; React 19 and Vite on the shared design system [`@doshi-experiments/design-system`](https://github.com/doshi-experiments/design-system) 0.16.0 (Felt, signal red; its `/ui` components on Tailwind CSS v4)
 - **Talks to:** Home Assistant (`HA_URL`), the ingest-bot Telegram bot (`/opt/stacks/ingest-bot`)
 
 ## Using it
@@ -119,7 +119,7 @@ Offline tests (no network): build, then
 docker run --rm --network none tasks-tasks python -m unittest discover tests
 ```
 
-The design system's tarball is not committed here. Building the frontend needs it at `frontend/vendor/doshi-experiments-design-system-0.9.0.tgz`: check out the 0.9.0 release of the public [design-system repo](https://github.com/doshi-experiments/design-system), `git archive` it, then `npm pack`.
+The design system's tarball is not committed here. Building the frontend needs it at `frontend/vendor/doshi-experiments-design-system-0.16.0.tgz`: check out the 0.16.0 release of the public [design-system repo](https://github.com/doshi-experiments/design-system), `git archive` it, then `npm pack` (or copy the one its `npm run rollout` writes; this app is registered there with `frontend/vendor` as its tarball folder).
 
 Frontend only (from `frontend/`, in the build's Node image):
 
@@ -168,6 +168,7 @@ compose.yaml, Dockerfile, requirements.txt
 
 ## Change log
 
+- **2026-12-07 (b)** — The frontend moves onto the design system's `/ui` components and Tailwind CSS v4 (design system 0.16.0, from 0.9.0). Nothing looks different: every tab, the task form, the snooze menu, dialog and calendar, and the pickers match the 0.9.0 build pixel for pixel at phone and desktop width in light and dark. Pickers are `SelectField`, `DateField` and `TimeField`; tabs are `NavTabs`; the notes field is `Textarea`; tables use `Table`'s parts; `src/ui.jsx` writes the app's repeated compositions (a message, an empty state, a text or checkbox field, a dialog with Cancel, the snooze menu) once over `/ui` parts. `tasks.css` stays the app's layout, after Tailwind and unlayered, and finds shared components by their `data-slot` names; its element defaults (paragraph and heading margins, link underlines) sit in Tailwind's base layer. No backend change. Rollback: git revert, with the 0.9.0 tarball back in `frontend/vendor/`.
 - **2026-12-07** — One message per thread in the Telegram group. A new summary, nag, escalation or daily alarm deletes the one before it in its thread (summaries; a task's nags and escalations; a task's alarm), so the group no longer stacks an hourly escalation per task or two summaries a day. Deletes go through ingest-bot's new `delete_message_id` (its change log, same day), only for messages under 46 hours old (Telegram's limit is 48), and never hold up the send. `telegram_messages` gains `thread` and `retired_at` (migrated on start; existing rows get their thread from their kind). No new ledger kinds. Rollback: git revert (the columns can stay).
 - **2026-11-02** — An assigned nagging task's repeats go to the assignee's phone only; the Telegram group hears it only from `nag.escalate_at`, when others are pulled in. Unassigned nagging tasks still post every repeat in the group. No new ledger kinds (repeats simply write no `nag_telegram` rows). Rollback: git revert.
 - **2026-10-29 (b)** — Picked products. An open item at a Loblaw store with no product gets one picked (`Prices.autopick`, `prices.pick_plain`: in stock, carries every word of the title, typos and spacing allowed, fewest other words in its name, Loblaw's order on a tie) and priced, on add (within the same 8 s) and at every refresh. The pick becomes the word's usual (`staple_products.auto`, migrated on start); a named product replaces an automatic usual without `ask_usual`. A word nothing fits isn't searched again for a week (`prices.unpicked` in settings). A refresh skips a code and store priced in the last 30 minutes. Rollback: git revert (the column can stay).

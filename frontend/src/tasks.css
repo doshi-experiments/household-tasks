@@ -1,23 +1,29 @@
-/* Household tasks on Felt (design system 0.9.0). Shared components bring the
-   controls, pickers, menus, toggles, toasts and surfaces; this file is layout plus
-   the few pieces the system doesn't have yet (board, celebration). Tokens only. */
-* {box-sizing:border-box}
-body {margin:0; background-color:var(--ds-surface-page); color:var(--ds-text); font:400 1rem/1.55 var(--ds-font-body); font-variation-settings:var(--ds-font-body-variation)}
-h2,p {margin-top:0}
-a {color:var(--ds-action-link)}
-button,input,select,textarea {font:inherit}
-.ds-visually-hidden {position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+/* Household tasks on Felt (design system 0.16.0). The /ui components bring the controls,
+   pickers, menus, toggles, toasts and surfaces; this file is layout plus the few pieces the
+   system doesn't have (board, shopping rows, celebration). Tokens only. It loads after
+   Tailwind, unlayered, so where it places a shared component it wins, as it did over
+   components.css; it finds them by their data-slot names. Element defaults sit in the base
+   layer, so they never recolour a shared component. */
+@layer base {
+  body {margin:0; background-color:var(--ds-surface-page); color:var(--ds-text); font:400 1rem/1.55 var(--ds-font-body); font-variation-settings:var(--ds-font-body-variation)}
+  /* What the browser gave these before Tailwind's reset, which the layout was built on:
+     paragraphs and headings keep their bottom margin, h2 its size and weight, links their
+     underline. A component's own classes still win. */
+  p {margin:0 0 1em}
+  h2 {margin:0 0 .83em; font-size:1.5em; font-weight:700}
+  a {color:var(--ds-action-link); text-decoration:underline}
+}
 
 /* Frame: brand and controls, then the local tabs, then the page. */
 .tasks-app {max-width:var(--ds-page-width, 1240px); margin:0 auto; padding:0 32px 64px}
 .tasks-top {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; padding:24px 0 12px}
 .tasks-brand {font:600 1.125rem/1.2 var(--ds-font-display); letter-spacing:-.02em; color:var(--ds-text); text-decoration:none}
 .tasks-top-controls {display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px}
-.tasks-schedule .ds-segmented {justify-self:start}
+.tasks-schedule [data-slot=segmented-control] {justify-self:start}
 .tasks-tabs {margin-bottom:8px}
 .tasks-main {outline:none}
-.tasks-main .ds-page-header {padding:24px 0 8px}
-.tasks-main .ds-page-header h1 {font-size:var(--ds-text-large)}
+.tasks-main [data-slot=page-header] {padding:24px 0 8px}
+.tasks-main [data-slot=page-title] {font-size:var(--ds-text-large)}
 
 .tasks-stack {display:grid; gap:24px}
 .tasks-stack-tight {display:grid; gap:12px}
@@ -29,7 +35,7 @@ button,input,select,textarea {font:inherit}
 .tasks-metrics {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 24px}
 .tasks-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; align-items:start}
 .tasks-inline {display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap}
-.tasks-inline > .ds-field {min-width:120px}
+.tasks-inline > [data-slot=field] {min-width:120px}
 .tasks-inline-note {flex-basis:100%; margin:0}
 .tasks-muted {color:var(--ds-text-secondary); font-size:.875rem}
 .tasks-overdue {display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-weight:600}
@@ -39,8 +45,8 @@ button,input,select,textarea {font:inherit}
 .tasks-fallback {max-width:700px; margin:10vh auto; padding:24px}
 .tasks-pending {display:flex; align-items:center; gap:10px}
 a.ds-button {text-decoration:none; display:inline-flex; align-items:center; justify-content:center}
-.ds-button[aria-busy="true"] {display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:progress}
-.ds-button[aria-busy="true"]::before,.tasks-pending::before {content:""; flex:none; width:1em; height:1em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:tasks-spin .7s linear infinite}
+:is([data-slot=button],[data-slot=dropdown-menu-trigger])[aria-busy="true"] {display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:progress}
+:is([data-slot=button],[data-slot=dropdown-menu-trigger])[aria-busy="true"]::before,.tasks-pending::before {content:""; flex:none; width:1em; height:1em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:tasks-spin .7s linear infinite}
 @keyframes tasks-spin {to {rotate:360deg}}
 
 /* Schedule builder: a recessed well; Weekend and Time line up as two fields. */
@@ -48,14 +54,14 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
    only its fields are pressed in. */
 .tasks-schedule {margin:8px 0 0}
 .tasks-phrase {display:flex; align-items:flex-start; gap:12px}
-.tasks-phrase > .ds-field {flex:1}
-.tasks-phrase > .ds-button {margin-top:1.95em}
+.tasks-phrase > [data-slot=field] {flex:1}
+.tasks-phrase > [data-slot=button] {margin-top:1.95em}
 .tasks-chips {display:flex; flex-wrap:wrap; gap:4px 16px; border:0; padding:0; margin:0}
 .tasks-chips > legend {font-weight:600; margin-bottom:4px; padding:0}
 .tasks-when {display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px 24px; align-items:start}
 .tasks-when-flex {border:0; margin:0; padding:0; min-width:0; display:grid; gap:6px}
 .tasks-schedule .tasks-when-flex > legend {padding:0; margin-bottom:6px; color:var(--ds-text-secondary); font:600 .875rem/1.5 var(--ds-font-body)}
-.tasks-when-flex .ds-checkbox-label {min-height:44px}
+.tasks-when-flex [data-slot=field-label] {min-height:44px}
 .tasks-textarea {display:grid; gap:6px}
 .tasks-textarea textarea {resize:vertical; min-height:4.5em}
 
@@ -64,7 +70,7 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
 .tasks-table th, .tasks-table td {white-space:normal}
 .tasks-table td:first-child {white-space:nowrap}
 .tasks-filter-row td {padding-top:4px; padding-bottom:12px; position:sticky; top:44px; background:var(--ds-surface-raised)}
-.tasks-filter-row .ds-text-input {min-height:36px; padding:4px 12px; font-size:.875rem; min-width:110px}
+.tasks-filter-row [data-slot=input] {min-height:36px; padding:4px 12px; font-size:.875rem; min-width:110px}
 .tasks-filter-clear {text-align:right; vertical-align:middle !important}
 .tasks-title-cell {min-width:180px}
 .tasks-table :is(th,td) {padding-inline:10px}
@@ -89,7 +95,7 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
 .tasks-card::after {content:""; position:absolute; inset:5px; border:1.5px dashed var(--ds-stitch); border-radius:14px; pointer-events:none; opacity:.7}
 .tasks-card.is-overlay {cursor:grabbing; rotate:1.5deg; box-shadow:var(--ds-shadow-overlay)}
 .tasks-card-top {display:flex; align-items:center; gap:6px}
-.tasks-card-top > .ds-badge {align-self:flex-start}
+.tasks-card-top > [data-slot=badge] {align-self:flex-start}
 .tasks-card-text {min-width:0; flex:1; display:grid; gap:4px}
 .tasks-card-title {color:var(--ds-text); font-weight:600; text-decoration:none; overflow-wrap:anywhere; line-height:1.35}
 .tasks-card-title:hover {text-decoration:underline; color:var(--ds-action-link)}
@@ -107,7 +113,7 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
 .tasks-quick-plus:hover {background:var(--ds-selection); color:var(--ds-text)}
 .tasks-quick-plus:focus-visible {outline:3px solid var(--ds-focus); outline-offset:2px}
 .tasks-quick-field {display:grid; gap:4px; margin:0 0 12px; padding:10px; border-radius:18px; background:var(--ds-surface-raised); box-shadow:var(--ds-shadow-raised)}
-.tasks-quick-field .ds-text-input {width:100%; min-height:44px}
+.tasks-quick-field [data-slot=input] {width:100%; min-height:44px}
 .tasks-quick-hint {margin:0 4px; font-size:.75rem; color:var(--ds-text-secondary)}
 
 /* Homelab: four progress columns; finished cards step back. */
@@ -171,7 +177,7 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
 @keyframes tasks-burst {0% {opacity:0; translate:0 0; scale:.3; rotate:0deg} 15% {opacity:1} 70% {opacity:1}
   100% {opacity:0; translate:var(--dx) calc(var(--dy) + 60px); scale:1; rotate:var(--r)}}
 @media(prefers-reduced-motion:reduce){
-  .ds-button[aria-busy="true"]::before,.tasks-pending::before {animation:none}
+  :is([data-slot=button],[data-slot=dropdown-menu-trigger])[aria-busy="true"]::before,.tasks-pending::before {animation:none}
   .tasks-paw,.tasks-dog,.tasks-dog-tail,.tasks-bit {animation:tasks-fade 1.2s ease both !important; translate:none; rotate:none}
   .tasks-paw:not(:nth-child(4)),.tasks-bit:not(:first-child) {display:none}
   .tasks-paw:nth-child(4) {left:calc(50% - 23px) !important; bottom:20% !important}
@@ -191,8 +197,8 @@ a.ds-button {text-decoration:none; display:inline-flex; align-items:center; just
   .tasks-app {padding:0 16px 48px}
   .tasks-grid,.tasks-when {grid-template-columns:minmax(0,1fr)}
   .tasks-phrase {flex-direction:column; align-items:stretch}
-  .tasks-phrase > .ds-button {margin-top:0}
-  .tasks-main .ds-page-header h1 {font-size:var(--ds-text-title)}
+  .tasks-phrase > [data-slot=button] {margin-top:0}
+  .tasks-main [data-slot=page-title] {font-size:var(--ds-text-title)}
   .tasks-top-controls {gap:12px; width:100%}
   .tasks-top-controls .tasks-top-picker {flex-direction:column; align-items:flex-start; gap:4px}
 }

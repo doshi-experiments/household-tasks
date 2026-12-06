@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, Button, Dialog, EmptyState, PageHeader, Select, TextField, toast} from '@doshi-experiments/design-system/react';
+import {Button, Input, PageHeader, SelectField, toast} from '@doshi-experiments/design-system/ui';
+import {EmptyState, FormDialog, Notice, TextField} from './ui';
 import {api, del, patch, post} from './api';
 import {Pending} from './pending';
 import {ItemPrice, PriceSummary, productText} from './prices';
@@ -150,45 +151,45 @@ export function ShoppingList({boot, me}) {
   const storeOptions = stores.map(s => [s, short(s)]);
 
   const meta = i => <span className="tasks-item-meta">
-    <Select label={`Store for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.store}
+    <SelectField label={`Store for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.store}
       onValueChange={orNew(v => change(i, {store:v}))} options={storeOptions} groups={NEW_STORE}/>
-    <Select label={`Aisle for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.aisle}
+    <SelectField label={`Aisle for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.aisle}
       onValueChange={v => change(i, {aisle:v})}
       options={[['', 'No aisle'], ...aislesFor(i.store).map(a => [a, a])]}/>
-    <Select label={`Category for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.category}
+    <SelectField label={`Category for ${i.title}`} layout="hidden" variant="quiet" size="small" value={i.category}
       onValueChange={v => change(i, {category:v})} options={shop.item_categories.map(c => [c, c])}/>
   </span>;
 
   return <div className="tasks-stack tasks-shopping">
     <PageHeader title="Shopping" description="Tap an item to tick it off. Add several at once with commas."/>
     <div className="tasks-shopping-controls">
-      <Select label="Store" layout="hidden" size="small" value={filterStore} onValueChange={orNew(chooseStore)}
+      <SelectField label="Store" layout="hidden" size="small" value={filterStore} onValueChange={orNew(chooseStore)}
         options={[['all', `All stores${items ? ` (${items.length})` : ''}`], ...stores.map(s => [s, short(s) + count(s)])]}
         groups={NEW_STORE}/>
-      <Select label="Sort by" layout="hidden" variant="quiet" size="small" value={sort} onValueChange={chooseSort}
+      <SelectField label="Sort by" layout="hidden" variant="quiet" size="small" value={sort} onValueChange={chooseSort}
         options={SORTS.map(([v, l]) => [v, `Sort: ${l}`])}/>
     </div>
     <form className="tasks-quick-add" onSubmit={add}>
-      <input ref={input} className="ds-text-input" aria-label="Add items" placeholder="Add items…"
+      <Input ref={input} aria-label="Add items" placeholder="Add items…"
         value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done"/>
       <Button size="small" variant="primary" type="submit" disabled={!title.trim()}>Add</Button>
     </form>
     <div className="tasks-add-meta">
-      <Select label="Store for new items" layout="hidden" variant="quiet" size="small" value={addStore}
+      <SelectField label="Store for new items" layout="hidden" variant="quiet" size="small" value={addStore}
         onValueChange={orNew(pickAddStore)} options={[['', 'Auto store'], ...storeOptions]} groups={NEW_STORE}/>
-      {addStore && <Select label="Aisle for new items" layout="hidden" variant="quiet" size="small" value={addAisle}
+      {addStore && <SelectField label="Aisle for new items" layout="hidden" variant="quiet" size="small" value={addAisle}
         onValueChange={setAddAisle} options={[['', 'Auto aisle'], ...aislesFor(addStore).map(a => [a, a])]}/>}
-      <Select label="Category for new items" layout="hidden" variant="quiet" size="small" value={addCategory}
+      <SelectField label="Category for new items" layout="hidden" variant="quiet" size="small" value={addCategory}
         onValueChange={setAddCategory} options={[['', 'Auto category'], ...shop.item_categories.map(c => [c, c])]}/>
     </div>
-    {error && <Alert tone="warning">{error}</Alert>}
+    {error && <Notice tone="warning">{error}</Notice>}
     <PriceSummary prices={prices} onCheck={checkPrices}/>
-    {undo && <Alert tone="success" actions={<Button size="small" onClick={() => unbuy(undo)}>Undo</Button>}>Bought {undo.title}.</Alert>}
+    {undo && <Notice tone="success" actions={<Button size="small" onClick={() => unbuy(undo)}>Undo</Button>}>Bought {undo.title}.</Notice>}
     {!items && !error && <Pending>Loading the list…</Pending>}
     {items && !rows.length && <EmptyState title={filterStore === 'all' ? 'Nothing to buy' : `Nothing to buy at ${short(filterStore)}`}
       description="Add something above or send it to the Telegram bot."/>}
     {rows.length > 0 && <div className="tasks-stack-tight">{groups.map(g => <section key={g.key} className="tasks-aisle">
-      {g.key && <h2 className="ds-eyebrow">{g.key}</h2>}
+      {g.key && <h2 className="m-0 action-link font-sans font-semibold text-caption leading-[1.55] tracking-normal normal-case">{g.key}</h2>}
       <ul className="tasks-items">{g.items.map(i => <li key={i.id}>
         <button type="button" className="tasks-item" onClick={() => buy(i)} aria-label={`Bought ${i.title}`}>
           <span className="tasks-tick" aria-hidden="true"/><span><span className="tasks-item-title">{i.title}</span>
@@ -206,10 +207,10 @@ export function ShoppingList({boot, me}) {
           <span className="tasks-muted"> · {i.bought_by || 'someone'}, {i.bought_at.slice(5, 10)}</span></span></button>
       </li>)}</ul>}
     </section>}
-    <Dialog open={!!asking} onOpenChange={open => {if (!open) setAsking(null);}} title="New store"
+    <FormDialog open={!!asking} onOpenChange={open => {if (!open) setAsking(null);}} title="New store"
       description="It joins every store picker, with a general set of aisles."
       actions={<Button size="small" variant="primary" disabled={!storeName.trim()} onClick={makeStore}>Add store</Button>}>
       <form onSubmit={makeStore}><TextField label="Store name" value={storeName} onValueChange={setStoreName} autoFocus/></form>
-    </Dialog>
+    </FormDialog>
   </div>;
 }

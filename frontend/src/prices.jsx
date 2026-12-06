@@ -1,5 +1,6 @@
 import React from 'react';
-import {Alert, Badge, Button} from '@doshi-experiments/design-system/react';
+import {Badge, Button} from '@doshi-experiments/design-system/ui';
+import {Notice} from './ui';
 
 // Loblaw prices on the Shopping tab (app/prices.py): one line under each priced
 // item, and a summary above the list. Nothing here shows unless prices are on
@@ -50,10 +51,10 @@ export function PriceSummary({prices, onCheck}) {
   if (!prices.priced && !blocked) return null;
   const everywhere = prices.stores.length === 2 ? 'at both stores' : 'at every store';
   return <section className="tasks-prices" aria-label="Prices">
-    {blocked && <Alert tone="warning" title="Prices paused">
-      Loblaw refused the last check ({blocked.why}). The prices below may be old.</Alert>}
-    {!blocked && failing.length > 0 && <Alert tone="warning">
-      {failing.map(s => s.short).join(' and ')} didn't answer the last check.</Alert>}
+    {blocked && <Notice tone="warning" title="Prices paused">
+      Loblaw refused the last check ({blocked.why}). The prices below may be old.</Notice>}
+    {!blocked && failing.length > 0 && <Notice tone="warning">
+      {failing.map(s => s.short).join(' and ')} didn't answer the last check.</Notice>}
     {prices.priced > 0 && <p>Priced {prices.priced} of {prices.pricable} {prices.pricable === 1 ? 'item' : 'items'}.
       {prices.complete > 0 && <> For the {prices.complete} priced {everywhere}: {prices.stores.filter(s => s.banner in prices.totals)
         .map(s => `${s.short} ${money(prices.totals[s.banner])}`).join(', ')}.</>}</p>}

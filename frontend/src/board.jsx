@@ -3,7 +3,7 @@ import {DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, clo
   useSensor, useSensors} from '@dnd-kit/core';
 import {SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
-import {Button} from '@doshi-experiments/design-system/react';
+import {Button, Input} from '@doshi-experiments/design-system/ui';
 import {SnoozeButton} from './snooze';
 import {AlarmToggle, PRIORITIES, PRIORITY_WORD, dueText} from './tasks';
 import {useMedia} from './hooks';
@@ -144,7 +144,7 @@ function QuickAdd({label, placeholder = 'New task', onAdd}) {
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
   </button>;
   return <div className="tasks-quick-field">
-    <input ref={input} className="ds-text-input" aria-label={`New task in ${label}`} aria-describedby={hint} placeholder={placeholder}
+    <Input ref={input} aria-label={`New task in ${label}`} aria-describedby={hint} placeholder={placeholder}
       value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" aria-busy={saving || undefined}
       onKeyDown={e => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) {e.preventDefault(); save();}
