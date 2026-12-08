@@ -31,6 +31,11 @@ class Bot:
         return await self._post({"edit_message_id": message_id, "keep_text": True, "buttons": buttons,
                                  "append": line, "task_id": task_id})
 
+    async def delete(self, message_id: int) -> int:
+        """Delete a message a newer one in its thread replaced. Past Telegram's
+        48 hours ingest-bot only takes its buttons off."""
+        return await self._post({"delete_message_id": message_id})
+
     async def _post(self, body: dict) -> int:
         if not self.enabled:
             raise BotError("ingest-bot isn't configured (BOT_URL / BOT_TOKEN)")

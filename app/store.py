@@ -79,7 +79,8 @@ CREATE TABLE IF NOT EXISTS voice_lines (
   day TEXT NOT NULL, task_id INTEGER NOT NULL, kind TEXT NOT NULL, step INTEGER NOT NULL, text TEXT NOT NULL,
   PRIMARY KEY (day, task_id, kind, step));
 CREATE TABLE IF NOT EXISTS telegram_messages (
-  message_id INTEGER PRIMARY KEY, kind TEXT, bucket TEXT, task_ids TEXT, sent_at TEXT, buttons TEXT);
+  message_id INTEGER PRIMARY KEY, kind TEXT, bucket TEXT, task_ids TEXT, sent_at TEXT, buttons TEXT,
+  thread TEXT, retired_at TEXT);
 CREATE TABLE IF NOT EXISTS staples (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL, norm TEXT NOT NULL UNIQUE,
@@ -171,7 +172,11 @@ class Store:
         CREATE IF NOT EXISTS covers them); an item points at its staple and
         product (staple_id, product_id; NULL for a plain item).
         2026-10-29: staple_products.auto marks a product Tasks picked itself
-        from the catalogue for a word nobody had named a product for."""
+        from the catalogue for a word nobody had named a product for.
+        2026-12-07: a Telegram message belongs to a thread (the summaries, a
+        task's nags, a task's alarm) and is retired (deleted from the group)
+        when the next one in its thread is sent; existing rows get their thread
+        from their kind."""
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(tasks)")}
         tg_cols = {r[1] for r in self.db.execute("PRAGMA table_info(telegram_messages)")}
         cat_cols = {r[1] for r in self.db.execute("PRAGMA table_info(categories)")}
@@ -180,6 +185,13 @@ class Store:
         with self.tx() as db:
             if "buttons" not in tg_cols:
                 db.execute("ALTER TABLE telegram_messages ADD COLUMN buttons TEXT")
+            if "thread" not in tg_cols:
+                db.execute("ALTER TABLE telegram_messages ADD COLUMN thread TEXT")
+                db.execute("ALTER TABLE telegram_messages ADD COLUMN retired_at TEXT")
+                db.execute("UPDATE telegram_messages SET thread = CASE"
+                           " WHEN kind LIKE 'digest%' THEN 'digest'"
+                           " WHEN kind IN ('nag', 'escalate') THEN 'nag:' || task_ids"
+                           " WHEN kind = 'p0' THEN 'alarm:' || task_ids END")
             if "undo" not in done_cols:
                 db.execute("ALTER TABLE completions ADD COLUMN undo TEXT NOT NULL DEFAULT ''")
             if "area" not in cat_cols:

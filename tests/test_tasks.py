@@ -836,7 +836,8 @@ class Undo(Base):
 
 class FakeBot:
     def __init__(self):
-        self.sent, self.updates, self.next_id = [], [], 100
+        self.sent, self.updates, self.deleted, self.next_id = [], [], [], 100
+        self.fail_delete = False
 
     async def send(self, title, text, buttons=None, edit_message_id=None):
         self.next_id += 1
@@ -845,6 +846,12 @@ class FakeBot:
 
     async def update(self, message_id, buttons, line, task_id):
         self.updates.append((message_id, [(b["task_id"], b["op"]) for b in buttons], line, task_id))
+        return message_id
+
+    async def delete(self, message_id):
+        if self.fail_delete:
+            raise RuntimeError("Telegram is down")
+        self.deleted.append(message_id)
         return message_id
 
 
@@ -892,7 +899,7 @@ class TelegramTidy(Base):
         meds = self.tasks.create({"title": "Meds", "priority": "critical", "due": "2026-10-19",
                                   "schedule": {"kind": "interval", "interval_n": 30, "interval_unit": "days"}})
         other = self.tasks.create({"title": "Other", "due": "2026-10-19"})
-        digest_id, nag_id, other_id = self.post(meds, other), self.post(meds, kind="p0"), self.post(other)
+        digest_id, nag_id, other_id = self.post(meds, other), self.post(meds, kind="p0"), self.post(other, kind="nag")
         done = self.tasks.complete(meds["id"], "Alex", "telegram", occurrence=meds["occurrence"])
         self.close("completed", done)
         self.assertEqual([u[0] for u in self.bot.updates], [digest_id, nag_id])   # ingest-bot skips the tapped one
@@ -930,6 +937,64 @@ class TelegramTidy(Base):
         self.assertEqual(self.bot.updates, [])
         self.assertTrue(self.s.sent(u["id"], "telegram_tidy_completed", self.clock().isoformat(timespec="minutes"),
                                     "dry-telegram"))
+
+
+class TelegramReplace(Base):
+    """The group holds one message per thread: the next summary, nag or alarm
+    deletes the one before it."""
+    post, close = TelegramTidy.post, TelegramTidy.close
+
+    def setUp(self):
+        super().setUp()
+        from app.scheduler import Scheduler
+        self.bot = FakeBot()
+        self.s = Scheduler(make_cfg(notify_enabled=True), self.store, self.tasks, Shopping(self.store, self.clock),
+                           FakeHA(), self.bot)
+    def test_each_thread_keeps_only_its_newest_message(self):
+        a = self.tasks.create({"title": "Meds", "due": "2026-10-19"})
+        b = self.tasks.create({"title": "Plants", "due": "2026-10-19"})
+        morning = self.post(a, b, kind="digest_morning")
+        nag_a, nag_b = self.post(a, kind="nag"), self.post(b, kind="nag")
+        alarm_a = self.post(a, kind="p0")
+        self.assertEqual(self.bot.deleted, [])                     # all different threads
+        self.post(a, b, kind="digest_evening")
+        self.assertEqual(self.bot.deleted, [morning])
+        esc_a = self.post(a, kind="escalate")                      # an escalation replaces the nag
+        self.assertEqual(self.bot.deleted, [morning, nag_a])
+        self.post(a, kind="escalate")
+        self.assertEqual(self.bot.deleted, [morning, nag_a, esc_a])
+        self.assertNotIn(nag_b, self.bot.deleted)
+        self.assertNotIn(alarm_a, self.bot.deleted)
+        self.post(a, kind="p0")
+        self.assertEqual(self.bot.deleted[-1], alarm_a)
+
+    def test_a_failed_delete_is_tried_again_and_old_ones_are_left(self):
+        t = self.tasks.create({"title": "Meds", "due": "2026-10-19"})
+        first = self.post(t, kind="escalate")
+        self.bot.fail_delete = True
+        second = self.post(t, kind="escalate")                     # sent anyway; the delete waits
+        self.assertEqual(self.bot.deleted, [])
+        self.bot.fail_delete = False
+        self.post(t, kind="escalate")
+        self.assertEqual(self.bot.deleted, [first, second])
+        old = self.post(t, kind="p0")
+        with self.store.tx() as db:   # past Telegram's 48 hours: not tried
+            db.execute("UPDATE telegram_messages SET sent_at='2026-10-17T07:00:00' WHERE message_id=?", (old,))
+        self.post(t, kind="p0")
+        self.assertNotIn(old, self.bot.deleted)
+
+    def test_a_deleted_message_is_never_edited(self):
+        t = self.tasks.create({"title": "Meds", "due": "2026-10-19"})
+        first = self.post(t, kind="nag")
+        second = self.post(t, kind="nag")
+        self.close("completed", self.tasks.complete(t["id"], "Sam", "web"))
+        self.assertEqual([u[0] for u in self.bot.updates], [second])
+        self.assertIn(first, self.bot.deleted)
+
+    def test_threads(self):
+        from app.scheduler import thread_of
+        self.assertEqual([thread_of(k, [7]) for k in ("digest_morning", "digest_evening", "nag", "escalate", "p0", "other")],
+                         ["digest", "digest", "nag:7", "nag:7", "alarm:7", None])
 
 
 class QuickAdd(Base):

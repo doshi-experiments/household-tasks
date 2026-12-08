@@ -29,6 +29,21 @@ CATCH_UP = timedelta(hours=3)
 QUIET_STATE_TTL = timedelta(minutes=5)   # older than this -> fall back to the clock window
 MAX_DIGEST_BUTTONS = 10
 TIDY_DAYS = 7   # Telegram messages older than this keep their buttons when a task closes
+REPLACE_WINDOW = timedelta(hours=46)   # Telegram lets a bot delete its own message for 48 hours
+
+
+def thread_of(kind: str, task_ids: list[int]) -> str | None:
+    """The thread a group message belongs to; a new one replaces the one before.
+    The summaries are one thread (morning replaces last evening's, evening
+    replaces the morning's), a task's nags and escalations another, its daily
+    alarm a third."""
+    if kind.startswith("digest"):
+        return "digest"
+    if kind in ("nag", "escalate"):
+        return f"nag:{','.join(map(str, task_ids))}"
+    if kind == "p0":
+        return f"alarm:{','.join(map(str, task_ids))}"
+    return None
 
 
 class Scheduler:
@@ -145,12 +160,36 @@ class Scheduler:
 
     async def _telegram(self, kind: str, bucket: str, title: str, text: str, buttons: list[dict], task_ids: list[int]):
         mid = await self.bot.send(title, text, buttons)
+        thread = thread_of(kind, task_ids)
         with self.store.tx() as db:
-            db.execute("INSERT OR REPLACE INTO telegram_messages(message_id, kind, bucket, task_ids, sent_at, buttons)"
-                       " VALUES (?,?,?,?,?,?)",
+            db.execute("INSERT OR REPLACE INTO telegram_messages(message_id, kind, bucket, task_ids, sent_at, buttons, thread)"
+                       " VALUES (?,?,?,?,?,?,?)",
                        (mid, kind, bucket, ",".join(map(str, task_ids)), self.tasks.now().isoformat(timespec="seconds"),
-                        json.dumps(buttons)))
-        return f"message {mid}"
+                        json.dumps(buttons), thread))
+        gone = await self._replace(thread, mid) if thread else []
+        return f"message {mid}" + (f", replaced {', '.join(map(str, gone))}" if gone else "")
+
+    async def _replace(self, thread: str, keep: int) -> list[int]:
+        """The group holds one message per thread: once the next one is out, the
+        ones before it are deleted. Telegram refuses a bot's delete after 48
+        hours, so only messages younger than REPLACE_WINDOW are tried; a failed
+        delete is tried again with the thread's next message. Never raises: the
+        new message is already sent."""
+        since = (self.tasks.now() - REPLACE_WINDOW).isoformat(timespec="seconds")
+        rows = self.store.all("SELECT message_id FROM telegram_messages WHERE thread=? AND message_id != ?"
+                              " AND retired_at IS NULL AND sent_at >= ?", (thread, keep, since))
+        gone = []
+        for r in rows:
+            try:
+                await self.bot.delete(r["message_id"])
+            except Exception as e:
+                log.warning("couldn't delete replaced message %s (%s): %s", r["message_id"], thread, e)
+                continue
+            with self.store.tx() as db:
+                db.execute("UPDATE telegram_messages SET retired_at=?, buttons='[]' WHERE message_id=?",
+                           (self.tasks.now().isoformat(timespec="seconds"), r["message_id"]))
+            gone.append(r["message_id"])
+        return gone
 
     def _live(self, b: dict) -> bool:
         """Would this button still work? Its task is open at the same occurrence and not snoozed."""
@@ -165,7 +204,8 @@ class Scheduler:
         """Recent Telegram messages whose stored buttons include this task."""
         since = (self.tasks.now() - timedelta(days=TIDY_DAYS)).isoformat(timespec="seconds")
         rows = self.store.all("SELECT message_id, buttons FROM telegram_messages"
-                              " WHERE buttons IS NOT NULL AND buttons != '[]' AND sent_at >= ?", (since,))
+                              " WHERE buttons IS NOT NULL AND buttons != '[]' AND retired_at IS NULL AND sent_at >= ?",
+                              (since,))
         return [r for r in rows if any(b["task_id"] == task_id for b in json.loads(r["buttons"]))]
 
     async def _tidy_telegram(self, event: str, task: dict, rows: list[dict]) -> str:
