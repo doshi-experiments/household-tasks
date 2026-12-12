@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {Button, DateField, Dialog, MenuButton} from '@doshi-experiments/design-system/react';
+import {Button, DateField} from '@doshi-experiments/design-system/ui';
+import {FormDialog, MenuButton} from './ui';
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const plus = n => {const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return d;};
@@ -26,9 +27,9 @@ export function SnoozeButton({onSnooze, disabled, loading}) {
       'separator',
       {label:'Pick a date…', onSelect:() => {setDate(iso(plus(1))); setPicking(true);}},
     ]}/>
-    <Dialog open={picking} onOpenChange={setPicking} title="Snooze until" description="It stays on its schedule; this only hides it until then."
+    <FormDialog open={picking} onOpenChange={setPicking} title="Snooze until" description="It stays on its schedule; this only hides it until then."
       actions={<Button size="small" variant="primary" disabled={!date} onClick={() => {setPicking(false); onSnooze(date);}}>Snooze</Button>}>
       <DateField label="Date" min={iso(plus(1))} value={date} onValueChange={setDate} clearable={false}/>
-    </Dialog>
+    </FormDialog>
   </>;
 }

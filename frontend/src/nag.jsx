@@ -1,5 +1,6 @@
 import React from 'react';
-import {CheckboxField, Select, TimeField} from '@doshi-experiments/design-system/react';
+import {FieldLegend, FieldSet, SelectField, TimeField} from '@doshi-experiments/design-system/ui';
+import {CheckboxField} from './ui';
 
 const EVERY = [['15', 'Every 15 minutes'], ['30', 'Every 30 minutes'], ['60', 'Every hour'], ['120', 'Every 2 hours']];
 const clock = hhmm => {const [h, m] = hhmm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;};
@@ -23,15 +24,15 @@ export function NagBuilder({value, onChange, dueTime, assignee, people}) {
   // at least one person always gets the escalation
   const toggle = id => {const to = value.escalate_to.includes(id) ? value.escalate_to.filter(x => x !== id) : [...value.escalate_to, id];
     if (to.length) set({escalate_to:to});};
-  return <fieldset className="ds-field-group tasks-schedule">
-    <legend>Keep reminding</legend>
+  return <FieldSet className="tasks-schedule">
+    <FieldLegend>Keep reminding</FieldLegend>
     <div className="tasks-stack-tight">
       <CheckboxField label="Repeat the reminder until it’s done" checked={!!value}
         onCheckedChange={on => onChange(on ? {every:30, escalate_at:'', escalate_every:60, escalate_to:[]} : null)}
         hint={`On the day it’s due, from ${clock(start)}: a push to ${who} and a message in the Telegram group, each a little snippier than the last, until someone taps Done. Waits while night mode is on. Not in the summaries or read out.`}/>
       {value && <>
         <div className="tasks-inline">
-          <Select label="How often" value={String(value.every || '')} onValueChange={v => set({every:Number(v) || null})}
+          <SelectField label="How often" value={String(value.every || '')} onValueChange={v => set({every:Number(v) || null})}
             options={[...withValue(EVERY, value.every), ...(escalating ? [['', 'Only the critical alert']] : [])]}/>
         </div>
         <CheckboxField label="Then send a critical alert" checked={escalating}
@@ -41,7 +42,7 @@ export function NagBuilder({value, onChange, dueTime, assignee, people}) {
         {escalating && <>
           <div className="tasks-inline">
             <TimeField label="From" value={value.escalate_at} onValueChange={v => set({escalate_at:v || later(start, 3)})}/>
-            <Select label="Then" value={String(value.escalate_every || '')} onValueChange={v => set({escalate_every:Number(v) || null})}
+            <SelectField label="Then" value={String(value.escalate_every || '')} onValueChange={v => set({escalate_every:Number(v) || null})}
               options={[...withValue(EVERY, value.escalate_every), ['', 'Just once']]}/>
           </div>
           <fieldset className="tasks-chips"><legend>To</legend>{people.map(p =>
@@ -49,5 +50,5 @@ export function NagBuilder({value, onChange, dueTime, assignee, people}) {
         </>}
       </>}
     </div>
-  </fieldset>;
+  </FieldSet>;
 }

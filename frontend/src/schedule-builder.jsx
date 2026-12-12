@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {Button, CheckboxField, SegmentedControl, Select, TextField, TimeField} from '@doshi-experiments/design-system/react';
+import {Button, FieldLegend, FieldSet, SegmentedControl, SelectField, TimeField} from '@doshi-experiments/design-system/ui';
+import {CheckboxField, TextField} from './ui';
 import {post} from './api';
 
 const DAYS = [['MO', 'Mon'], ['TU', 'Tue'], ['WE', 'Wed'], ['TH', 'Thu'], ['FR', 'Fri'], ['SA', 'Sat'], ['SU', 'Sun']];
@@ -66,8 +67,8 @@ export function ScheduleBuilder({value, onChange, anchor}) {
   };
 
   const toggle = (list, item) => list.includes(item) ? list.filter(x => x !== item) : [...list, item];
-  return <fieldset className="ds-field-group tasks-schedule">
-    <legend>Schedule</legend>
+  return <FieldSet className="tasks-schedule">
+    <FieldLegend>Schedule</FieldLegend>
     <div className="tasks-stack-tight">
     <div className="tasks-phrase">
       <TextField label="Describe it" value={phrase} onValueChange={setPhrase} placeholder="every 30 days from done · every Saturday · seasonally"
@@ -80,30 +81,30 @@ export function ScheduleBuilder({value, onChange, anchor}) {
 
     {value.kind === 'interval' && <div className="tasks-inline">
       <TextField label="Every" type="number" min="1" inputMode="numeric" value={String(value.interval_n || '')} onValueChange={v => set({interval_n:Number(v) || ''})}/>
-      <Select label="Unit" value={value.interval_unit || 'days'} onValueChange={u => set({interval_unit:u})}
+      <SelectField label="Unit" value={value.interval_unit || 'days'} onValueChange={u => set({interval_unit:u})}
         options={[['days', 'days'], ['weeks', 'weeks'], ['months', 'months'], ['years', 'years']]}/>
       <p className="tasks-muted tasks-inline-note">Counts from when it was last done, so a late one moves the next one too.</p>
     </div>}
 
     {value.kind === 'rrule' && <>
-      <Select label="Pattern" value={parts.mode} onValueChange={mode => setRule({mode})}
+      <SelectField label="Pattern" value={parts.mode} onValueChange={mode => setRule({mode})}
         options={[['weekly', 'Weekly on certain days'], ['monthly', 'Monthly on a day'], ['yearly', 'Yearly on a date'], ['seasonal', 'Seasonally'], ['custom', 'Custom rule']]}/>
       {parts.mode === 'weekly' && <>
-        <Select label="How often" value={String(parts.every)} onValueChange={v => setRule({every:Number(v)})}
+        <SelectField label="How often" value={String(parts.every)} onValueChange={v => setRule({every:Number(v)})}
           options={[['1', 'Every week'], ['2', 'Every other week'], ['3', 'Every 3 weeks'], ['4', 'Every 4 weeks']]}/>
         <fieldset className="tasks-chips"><legend>On</legend>{DAYS.map(([code, label]) =>
           <CheckboxField key={code} label={label} checked={parts.days.includes(code)} onCheckedChange={() => setRule({days:toggle(parts.days, code)})}/>)}</fieldset>
       </>}
       {parts.mode === 'monthly' && <div className="tasks-inline">
-        <Select label="How often" value={String(parts.every)} onValueChange={v => setRule({every:Number(v)})}
+        <SelectField label="How often" value={String(parts.every)} onValueChange={v => setRule({every:Number(v)})}
           options={[['1', 'Every month'], ['2', 'Every 2 months'], ['3', 'Every 3 months (quarterly)'], ['6', 'Every 6 months']]}/>
-        <Select label="On day" value={String(parts.day)} onValueChange={v => setRule({day:Number(v)})}
+        <SelectField label="On day" value={String(parts.day)} onValueChange={v => setRule({day:Number(v)})}
           options={[...DAY_NUMBERS, ['-1', 'Last day']]}/>
       </div>}
       {parts.mode === 'yearly' && <div className="tasks-inline">
-        <Select label="Month" value={String(parts.month)} onValueChange={v => setRule({month:Number(v)})}
+        <SelectField label="Month" value={String(parts.month)} onValueChange={v => setRule({month:Number(v)})}
           options={MONTHS.map((m, i) => [String(i + 1), m])}/>
-        <Select label="Day" value={String(parts.day)} onValueChange={v => setRule({day:Number(v)})} options={DAY_NUMBERS}/>
+        <SelectField label="Day" value={String(parts.day)} onValueChange={v => setRule({day:Number(v)})} options={DAY_NUMBERS}/>
       </div>}
       {parts.mode === 'seasonal' && <fieldset className="tasks-chips"><legend>At the start of</legend>{SEASONS.map(([m, label]) =>
         <CheckboxField key={m} label={label} checked={parts.seasons.includes(m)} onCheckedChange={() => setRule({seasons:toggle(parts.seasons, m)})}/>)}</fieldset>}
@@ -113,7 +114,7 @@ export function ScheduleBuilder({value, onChange, anchor}) {
 
     <div className="tasks-when">
       <fieldset className="tasks-when-flex">
-        <legend className="ds-field-label">Weekend</legend>
+        <legend>Weekend</legend>
         <CheckboxField label="Any time that weekend" hint="Mon–Thu dates move to Friday; overdue from the Monday after." checked={value.flex === 'weekend'}
           onCheckedChange={on => set({flex:on ? 'weekend' : 'exact'})}/>
       </fieldset>
@@ -123,5 +124,5 @@ export function ScheduleBuilder({value, onChange, anchor}) {
       ? <p className="tasks-field-error" role="status">{preview.error}</p>
       : <p className="tasks-muted" role="status"><strong>{preview.text}</strong>{preview.next.length ? ` · next: ${preview.next.join(', ')}` : ''}</p>)}
     </div>
-  </fieldset>;
+  </FieldSet>;
 }

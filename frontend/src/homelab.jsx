@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {Alert, Badge, Button, PageHeader, Select, toast} from '@doshi-experiments/design-system/react';
+import {Badge, Button, PageHeader, SelectField, toast} from '@doshi-experiments/design-system/ui';
+import {Notice} from './ui';
 import {patch, post} from './api';
 import {useAction, useOnChange, useResource} from './hooks';
 import {Pending} from './pending';
@@ -84,12 +85,12 @@ export function HomelabPage({boot, me}) {
       description="Software to build, update or host. Nothing here sends reminders. Drag a card to the next column as it moves along."
       actions={<a className="ds-button" data-variant="primary" data-size="small" href="#/task/new?from=homelab">New task</a>}/>
     <div className="tasks-toolbar">
-      <Select label="Project" layout="inline" value={project} onValueChange={chooseProject} className="tasks-period"
+      <SelectField label="Project" layout="inline" value={project} onValueChange={chooseProject} className="tasks-period"
         options={[['', `All projects (${open.length})`], ...projects.map(c => [c.name, `${c.name} (${count(c.name)})`])]}/>
       <span className="tasks-muted tasks-toolbar-count">{open.length} open · done in the last {DONE_DAYS} days shown</span>
     </div>
-    {action.error && <Alert tone="error">{action.error}</Alert>}
-    {list.error && <Alert tone="error">{list.error}</Alert>}
+    {action.error && <Notice tone="error">{action.error}</Notice>}
+    {list.error && <Notice tone="error">{list.error}</Notice>}
     {list.loading && !list.data && <Pending>Loading homelab tasks…</Pending>}
     {list.data && !tasks.length && <p className="tasks-muted tasks-board-note">Nothing here yet. Add one with a plus, or tell the Telegram bot something like “idea: a dashboard that shows the backups”.</p>}
     {list.data && <Board className="tasks-board-stages" tasks={shown} columns={STAGES}
