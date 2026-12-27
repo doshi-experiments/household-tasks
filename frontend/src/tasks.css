@@ -1,4 +1,4 @@
-/* Household tasks on Felt (design system 0.16.0). The /ui components bring the controls,
+/* Household tasks on Felt (design system 1.0.1). The /ui components bring the controls,
    pickers, menus, toggles, toasts and surfaces; this file is layout plus the few pieces the
    system doesn't have (board, shopping rows, celebration). Tokens only. It loads after
    Tailwind, unlayered, so where it places a shared component it wins, as it did over
